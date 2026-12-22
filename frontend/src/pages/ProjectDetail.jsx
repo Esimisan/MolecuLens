@@ -5,6 +5,7 @@ import { Loading, ErrorMessage } from "../components/StatusViews.jsx";
 import { formatDate, getProject, updateProject } from "../services/projects.js";
 import ProjectItems from "../components/ProjectItems.jsx";
 import "../styles/ProjectDetail.css";
+import ProjectNotes from "../components/ProjectNotes.jsx";
 
 const TABS = ["overview", "proteins", "ligands", "notes"];
 
@@ -168,7 +169,11 @@ function ProjectView({ id }) {
             </p>
           </>
         ) : tab === "notes" ? (
-          <p className="muted">Notes come in the next phase.</p>
+          <ProjectNotes
+            projectId={id}
+            notes={notes}
+            onChange={() => setAttempt((n) => n + 1)}
+          />
         ) : (
           <ProjectItems
             key={tab}

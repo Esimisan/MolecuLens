@@ -259,4 +259,95 @@ router.delete("/:id/items/:type/:itemId", async (req, res) => {
   res.json({ ok: true });
 });
 
+/* ---------- notes ---------- */
+
+const MAX_NOTES = 200;
+const NOTE_TITLE_MAX = 120;
+const NOTE_CONTENT_MAX = 5000;
+
+// title is optional; values.title stays null if it wasn't sent
+function readNote(body) {
+  const fields = {};
+  let title = null;
+  if (body.title !== undefined) {
+    if (typeof body.title !== "string") fields.title = "Enter text.";
+    else if (body.title.trim().length > NOTE_TITLE_MAX)
+      fields.title = `Use ${NOTE_TITLE_MAX} characters or fewer.`;
+    else title = body.title.trim();
+  }
+  const content = typeof body.content === "string" ? body.content.trim() : "";
+  if (!content) fields.content = "Write something in the note.";
+  else if (content.length > NOTE_CONTENT_MAX)
+    fields.content = `Use ${NOTE_CONTENT_MAX} characters or fewer.`;
+  return { values: { title, content }, fields };
+}
+
+const validId = (raw) => /^[1-9]\d{0,9}$/.test(raw);
+const noteNotFound = (res) =>
+  res.status(404).json({ error: "Note not found." });
+
+router.post("/:id/notes", async (req, res) => {
+  const { values, fields } = readNote(req.body ?? {});
+  if (Object.keys(fields).length) return invalid(res, fields);
+
+  const now = Date.now();
+  const projectId = req.project.id;
+  const result = await run(
+    `INSERT INTO project_notes
+       (project_id, title, content, created_at, updated_at)
+     SELECT ?, ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM project_notes WHERE project_id = ?) < ?`,
+    [
+      projectId,
+      values.title ?? "",
+      values.content,
+      now,
+      now,
+      projectId,
+      MAX_NOTES,
+    ],
+  );
+  if (!result.rowsAffected) {
+    return res
+      .status(400)
+      .json({ error: `A project can hold up to ${MAX_NOTES} notes.` });
+  }
+  await touch(projectId);
+  res.status(201).json({ ok: true });
+});
+
+router.patch("/:id/notes/:noteId", async (req, res) => {
+  if (!validId(req.params.noteId)) return noteNotFound(res);
+  const { values, fields } = readNote(req.body ?? {});
+  if (Object.keys(fields).length) return invalid(res, fields);
+
+  // "AND project_id = ?" stops a note id from another project being used
+  const result = await run(
+    `UPDATE project_notes
+     SET title = COALESCE(?, title), content = ?, updated_at = ?
+     WHERE id = ? AND project_id = ?`,
+    [
+      values.title,
+      values.content,
+      Date.now(),
+      Number(req.params.noteId),
+      req.project.id,
+    ],
+  );
+  if (!result.rowsAffected) return noteNotFound(res);
+  await touch(req.project.id);
+  res.json({ ok: true });
+});
+
+router.delete("/:id/notes/:noteId", async (req, res) => {
+  if (!validId(req.params.noteId)) return noteNotFound(res);
+  const result = await run(
+    "DELETE FROM project_notes WHERE id = ? AND project_id = ?",
+    [Number(req.params.noteId), req.project.id],
+  );
+  if (!result.rowsAffected) return noteNotFound(res);
+  await touch(req.project.id);
+  res.json({ ok: true });
+});
+
 export default router;

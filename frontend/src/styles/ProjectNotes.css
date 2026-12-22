@@ -1,0 +1,27 @@
+.note-form {
+  display: grid;
+  gap: 0.75rem;
+}
+.note-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-list li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.note-list article {
+  display: grid;
+  gap: 0.5rem;
+}
+.note-list h2 {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

@@ -28,3 +28,12 @@ export const removeItem = (id, type, itemId) =>
   api(`/projects/${id}/items/${type}/${encodeURIComponent(itemId)}`, {
     method: "DELETE",
   });
+
+export const addNote = (id, note) =>
+  api(`/projects/${id}/notes`, { method: "POST", body: note });
+
+export const updateNote = (id, noteId, note) =>
+  api(`/projects/${id}/notes/${noteId}`, { method: "PATCH", body: note });
+
+export const deleteNote = (id, noteId) =>
+  api(`/projects/${id}/notes/${noteId}`, { method: "DELETE" });

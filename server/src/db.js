@@ -49,6 +49,41 @@ await db.executeMultiple(`
     saved_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, type, item_id)
   );
+
+  CREATE TABLE IF NOT EXISTS projects (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name        TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 120),
+    description TEXT    NOT NULL DEFAULT '',
+    objective   TEXT    NOT NULL DEFAULT '',
+    status      TEXT    NOT NULL DEFAULT 'active'
+                        CHECK (status IN ('active', 'archived')),
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS projects_owner_idx
+    ON projects(owner_id, status, updated_at);
+
+  CREATE TABLE IF NOT EXISTS project_items (
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    type       TEXT    NOT NULL CHECK (type IN ('ligand', 'protein')),
+    item_id    TEXT    NOT NULL,
+    title      TEXT    NOT NULL DEFAULT '',
+    subtitle   TEXT    NOT NULL DEFAULT '',
+    added_at   INTEGER NOT NULL,
+    PRIMARY KEY (project_id, type, item_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS project_notes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title      TEXT    NOT NULL DEFAULT '',
+    content    TEXT    NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS project_notes_idx
+    ON project_notes(project_id, created_at);
 `);
 
 /* ---------- small helpers so queries stay one-liners ---------- */

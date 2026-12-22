@@ -1,0 +1,39 @@
+.prj-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  margin-bottom: 1.5rem;
+}
+.prj-field {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.prj-field input,
+.prj-field textarea {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.8);
+}
+.prj-field textarea {
+  resize: vertical;
+}
+.prj-field [aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+.prj-field small,
+.prj-form-error {
+  color: var(--color-error);
+  font-weight: 400;
+}
+.prj-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

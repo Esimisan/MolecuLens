@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { get, all, run } from "../db.js";
 import { requireAuth } from "../auth.js";
+import { normalise } from "./saved.js";
 
 const router = Router();
 router.use(requireAuth); // every route in this file needs a logged-in user
@@ -175,6 +176,87 @@ router.patch("/:id", async (req, res) => {
     req.project.id,
   ]);
   res.json({ project: toProject(row) });
+});
+
+const MAX_ITEMS = 100;
+const MAX_PER_REQUEST = 50;
+
+const touch = (projectId) =>
+  run("UPDATE projects SET updated_at = ? WHERE id = ?", [
+    Date.now(),
+    projectId,
+  ]);
+
+// Attach items the user has already saved. Only type and id come from the browser.
+router.post("/:id/items", async (req, res) => {
+  const list = req.body?.items;
+  if (!Array.isArray(list) || !list.length || list.length > MAX_PER_REQUEST) {
+    return res
+      .status(400)
+      .json({ error: `Choose between 1 and ${MAX_PER_REQUEST} items.` });
+  }
+
+  const wanted = new Map(); // the Map also removes repeats within one request
+  for (const entry of list) {
+    const type = entry?.type;
+    const itemId = normalise(type, entry?.id);
+    if (!itemId) {
+      return res
+        .status(400)
+        .json({ error: "One of those items is not valid." });
+    }
+    wanted.set(`${type}:${itemId}`, { type, itemId });
+  }
+
+  const projectId = req.project.id;
+  const rows = await all(
+    "SELECT type, item_id FROM project_items WHERE project_id = ?",
+    [projectId],
+  );
+  const attached = new Set(rows.map((r) => `${r.type}:${r.item_id}`));
+  const fresh = [...wanted].filter(([key]) => !attached.has(key));
+
+  if (rows.length + fresh.length > MAX_ITEMS) {
+    return res
+      .status(400)
+      .json({ error: `A project can hold up to ${MAX_ITEMS} items.` });
+  }
+
+  let added = 0;
+  for (const [, { type, itemId }] of fresh) {
+    // Copies title and subtitle from THIS user's saved row. No row, no insert.
+    const result = await run(
+      `INSERT INTO project_items
+         (project_id, type, item_id, title, subtitle, added_at)
+       SELECT ?, type, item_id, title, subtitle, ?
+       FROM saved WHERE user_id = ? AND type = ? AND item_id = ?
+       ON CONFLICT DO NOTHING`,
+      [projectId, Date.now(), req.user.id, type, itemId],
+    );
+    added += result.rowsAffected;
+  }
+  if (added) await touch(projectId);
+
+  res.status(added ? 201 : 200).json({
+    added,
+    already: wanted.size - fresh.length,
+    skipped: fresh.length - added, // not in the user's Saved list
+  });
+});
+
+// Detach only: the saved item itself is never touched
+router.delete("/:id/items/:type/:itemId", async (req, res) => {
+  const { type } = req.params;
+  const itemId = normalise(type, req.params.itemId);
+  if (!itemId)
+    return res.status(400).json({ error: "That item is not valid." });
+
+  const result = await run(
+    "DELETE FROM project_items WHERE project_id = ? AND type = ? AND item_id = ?",
+    [req.project.id, type, itemId],
+  );
+  if (result.rowsAffected) await touch(req.project.id);
+  res.json({ ok: true });
 });
 
 export default router;

@@ -9,7 +9,7 @@ const TYPES = new Set(["ligand", "protein"]);
 const MAX_PER_USER = 500;
 
 // Same rule as the front end: ligand = PubChem CID digits, protein = uppercase PDB ID
-function normalise(type, rawId) {
+export function normalise(type, rawId) {
   const id = String(rawId ?? "").trim();
   if (type === "ligand") return /^\d{1,12}$/.test(id) ? id : null;
   if (type === "protein")

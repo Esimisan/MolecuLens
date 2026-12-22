@@ -141,6 +141,9 @@ function Header({ onOpenSaved }) {
           <NavLink to={target("/compare")} className="nav-link">
             Compare
           </NavLink>
+          <NavLink to="/projects" className="nav-link">
+            Projects
+          </NavLink>
           <button className="nav-link nav-button" onClick={onOpenSaved}>
             Saved
           </button>

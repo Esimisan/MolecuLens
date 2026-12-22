@@ -1,0 +1,22 @@
+.prj-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.prj-card h2 {
+  font-size: 1.25rem;
+}
+.prj-card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.prj-card span {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
